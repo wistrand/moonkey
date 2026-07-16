@@ -3,6 +3,83 @@
 Diagnostic findings worth keeping (gotchas that cost real time). See also
 [finding-config.md](finding-config.md) for the configurability research.
 
+## Simulator won't start on Manjaro (needs webkit2gtk **4.0**), and `make sim` hides it (2026-07-16)
+
+**Symptom:** `make run` reported `loaded marq2aviator`, but `/tmp/monkeydo.log` only said
+`Unable to connect to simulator.` `make sim` then said **"simulator already running"** while
+no simulator was running.
+
+**Diagnosis:** the real error is in `/tmp/ciqsim.log`:
+
+```
+bin/simulator: error while loading shared libraries: libwebkit2gtk-4.0.so.37:
+cannot open shared object file: No such file or directory
+```
+
+The simulator is a wxWidgets/wxWebView app (the same reason its App Settings editor is a
+`wxWebView` that POSTs to Garmin's web service). Manjaro ships **webkit2gtk-4.1** only; the 4.0
+ABI was dropped from the repos, so the SDK's binary can't link. Fix is the AUR `webkit2gtk`
+(4.0) package. Symlinking 4.1 will not work: different ABI.
+
+**Two traps around it:**
+- **`make sim` lies.** Its `pgrep -f 'bin/simulato[r]'` matches the process that `setsid` has
+  just spawned and which is about to die on the missing library, so a failed launch reports
+  "already running". Always check `/tmp/ciqsim.log` before believing it.
+- **The SDK ships no standalone font files** to measure as a fallback (device fonts live inside
+  `<device>.bin`), so there is no way around the simulator for font metrics.
+
+## `Astro.sunRaDec` feeds a J2000 day number into Schlyter's 1999-12-31 epoch (2026-07-16)
+
+**Symptom:** found while porting the ephemeris to JS for the web port
+([plan-web-port.md](plan-web-port.md)). A newly written sunrise/sunset solve, built on the
+existing `sunRaDec`, ran **6 to 7 minutes early at every location and date** tested against
+`solunar` (Gothenburg, Sydney, Tehran, Reykjavik, New York, Singapore x 4 dates).
+
+**Diagnosis:** the bias had the same sign for sunrise *and* sunset, so it was a transit
+error, not an `h0` (horizon altitude) error, which would move rise and set in opposite
+directions. The computed transit landed on **mean** solar noon rather than **apparent**
+solar noon, i.e. the equation of time was missing: the sun's position was that of the mean
+sun. Cause: **Schlyter's day number `d` is 0 at 1999-12-31 00:00 UT, but `Astro.mc` passes
+`daysSinceJ2000` (2000-01-01 12:00 UT)** into `sunRaDec`. That is a **1.5-day offset**, and
+the mean anomaly advances 0.9856°/day, so the sun runs 1.48° ahead: 1.48/15 = **5.9 minutes
+of RA**, matching the observed bias. Confirmed numerically: shifting `dd` by +1.5 d moves the
+sun's RA by 6.06 min of time and brings its declination on 2026-07-16 from 21.56° to 21.32°
+(the correct mid-July value). With the offset applied, the port's sunrise/sunset agrees with
+`solunar` to **within 4 minutes everywhere, mostly within 2**.
+
+**Why it never showed on the watch:** the `.mc` uses `sunRaDec` in only two places, and both
+are insensitive to ~1.5° of sun position:
+- `brightLimbTilt` — the bright-limb position angle is a *differential* between the sun and
+  moon directions, so a small sun error barely moves it. This is why "tilt exact" verified.
+- `_moonElongRad` — 1.5° of elongation is ~6 minutes of arc on the day/night ring, well under
+  the moon dot's own radius.
+
+Sun *times* on the watch come from `Weather.getSunrise`/`getSunset` (Garmin's own), so the
+bug has no path to the display. It is latent, not visible.
+
+**Status:** corrected in the port (`docs/live/astro.js`, `SCHLYTER_EPOCH_OFFSET`). **Not**
+changed in `Astro.mc` — it would shift the baked moon tilt and the moon dot slightly, and
+those are currently verified-correct against `solunar` as they stand. Fix there only
+deliberately, and re-verify the tilt if so.
+
+## `Astro.moonRiseSet`'s 2-iteration Newton does not converge from a distant seed (2026-07-16)
+
+Found alongside the above. `moonRiseSet` seeds its transit solve at the caller's time and
+runs the hour-angle Newton **twice**. When the seed is close to the transit that is plenty
+(hence "matches `solunar` to ~1 min"), but when the seed is ~9-12 h away the two iterations
+fall short. Gothenburg 2026-12-21 (true transit ~21:17, from solunar's 12:37 rise / 05:57
+set):
+
+| seed (local) | transit | rise  | set   |
+| ------------ | ------- | ----- | ----- |
+| 00:00-09:00  | 20:54   | 12:26 | 05:53 |
+| 12:00-21:00  | 21:53   | 12:43 | 07:32 |
+
+So moonset varies by ~1.6 h across the day for the same date. The view seeds at `Time.now()`
+and the arc is read relative to now, so the error is smallest when it matters most, which is
+why this never surfaced. Worth knowing before trusting the moon arc as an absolute time.
+A third iteration would fix it cheaply (the solve is hourly, not per-frame).
+
 ## Simulator resets GPS to lat/lon = 180° after a restart → moon goes haywire (2026-06-07)
 
 **Symptom:** after a few `make sim-restart` cycles, the moon tilt and moonrise/set looked wildly wrong ("off again"), with no code change to the moon math.

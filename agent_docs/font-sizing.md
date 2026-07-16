@@ -69,3 +69,8 @@ The sim's `getVectorFont` rendered at the exact requested px, so no offset corre
   `RobotoRegular`) covers it.
 - If a future device's `getVectorFont(:size)` isn't 1:1, add a per-face size offset; `fontH` keeps
   layout consistent regardless.
+- **The 1:1 property is load-bearing for the web port** ([plan-web-port.md](plan-web-port.md)).
+  `getVectorFont(:size => n)` yields a font of *height* n, but CSS `font-size` sets the **em box**,
+  and Roboto Condensed's box is 1.172 em — so a browser asked for `font-size: 29px` renders text
+  34 px tall, ~17 % too big. The port therefore divides by the measured box ratio. Anyone porting
+  this layout to another text engine needs the same conversion.

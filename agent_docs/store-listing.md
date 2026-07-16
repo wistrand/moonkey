@@ -1,14 +1,28 @@
 # Connect IQ Store listing: Moonkey
 
-Draft copy + asset checklist for the production store submission. **Production is a
-NEW store app with its own permanent id** (`ec31f7e162fb48578ddc754d58d040bb`,
-`manifest.xml`): Garmin beta apps are un-publishable, so the existing beta
-(`a3f1c2d4e5b649a78c0d1e2f3a4b5c6d`, store GUID
-`67405e7d-b4b3-4eda-8d91-557439690e35`) stays as the RC channel and is **not**
-promoted. Build the public package with `make package` → `bin/moonkey.iq`, upload
-via the normal Submit-an-App flow, and freeze the prod id forever. See
-[finding-config.md](finding-config.md) and the identity notes in
-[CLAUDE.md](../CLAUDE.md).
+**PUBLISHED** — live at
+**<https://apps.garmin.com/apps/1ed72c68-ede1-4829-a8c4-73765489369a>**. The copy below is
+the listing text.
+
+## Ids
+
+Two different numbers, and they are easy to confuse:
+
+| what                       | value                                  | where it comes from                        |
+| -------------------------- | -------------------------------------- | ------------------------------------------ |
+| Production **manifest id** | `ec31f7e162fb48578ddc754d58d040bb`     | `manifest.xml`; the device-side identity   |
+| Production **store GUID**  | `1ed72c68-ede1-4829-a8c4-73765489369a` | assigned by Garmin at upload; the store URL |
+| Beta manifest id           | `a3f1c2d4e5b649a78c0d1e2f3a4b5c6d`     | `manifest-beta.xml`                        |
+| Beta store GUID            | `67405e7d-b4b3-4eda-8d91-557439690e35` | the RC channel's store URL                 |
+
+The store GUID is **not** derivable from the manifest id — Garmin mints it on upload, so
+there is no way to reconstruct the store URL from the repo. That is why it is recorded here.
+
+**Production is a NEW store app with its own permanent id**: Garmin beta apps are
+un-publishable, so the beta stays as the RC channel and is **not** promoted. Build the public
+package with `make package` → `bin/moonkey.iq`, upload via the normal Submit-an-App flow, and
+freeze the prod id forever. See [finding-config.md](finding-config.md) and the identity notes
+in [CLAUDE.md](../CLAUDE.md).
 
 ## Short summary (one-liner field)
 The real Moon at the center of an analog face, shaded for tonight's phase and tilted to match your sky.

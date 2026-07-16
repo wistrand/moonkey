@@ -9,6 +9,7 @@ Analog Connect IQ watchface for AMOLED Garmin devices (MARQ 2 / fenix 8). Monkey
 - `CalendarMath.mc` (`module Cal`) — pure Gregorian-date + DST math for the timezone field.
 - `resources/` — strings, app settings (`settings/`), launcher icon, and the moon + animal source bitmaps (`drawables/`: moon, cat, fox, polar bear, seal).
 - `moonkey.jungle` points sources at `source/`. `manifest.xml` lists the target devices and the Positioning permission.
+- `docs/live/` — a browser port of this rendering (HTML + SVG + mock data), for previewing settings without a watch. It transliterates `AnalogView.mc` against a `Dc` shim that emits SVG, so it is a **second implementation of everything below**: changes here must be mirrored by hand. [plan-web-port.md](plan-web-port.md).
 
 ## Render flow (`onUpdate`)
 Single full redraw per tick. Order matters for layering: clear → moon + moonrise/set arc → day/night ring → cardinal data fields (incl. wind barb + precip bar) → diagonal radial fields → hands → hand cuts. The moon draws first because its bitmap's opaque corners would otherwise overlap the ring; everything else paints over them.
