@@ -50,7 +50,7 @@ AMOLED, `minApiLevel 4.2.1`: `marq2aviator` (default), `fenix843mm`, `fenix847mm
 ## Build & run
 
 The SDK is managed by `connect-iq-sdk-manager-cli` (an open-source CLI replacement for the GUI SDK
-Manager). With the toolchain set up (`scripts/setup-connectiq.sh`):
+Manager). With the toolchain set up (see [garmin-dev](https://github.com/wistrand/garmin-dev), or the manual steps below):
 
 ```bash
 make run                      # build + load the default device into the simulator

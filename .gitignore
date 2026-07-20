@@ -5,3 +5,4 @@ tmp/
 
 # JetBrains IDE
 .idea/
+.garmin-dev/

@@ -9,12 +9,14 @@ DEVICES := marq2aviator marq2 fenix843mm fenix847mm venu3 epix2pro47mm epix2 fr9
 # it as AMOLED (microLED isn't a distinct display type), so no code changes; launcher icon is 65 px.
 # Requires the device downloaded: `$(CLI) device download -d fenix8pro47mm --include-fonts`.
 
-CLI      := $(HOME)/go/bin/connect-iq-sdk-manager-cli
-SDK_BIN  := $(shell $(CLI) sdk current-path --bin 2>/dev/null)
+# Toolchain resolved from PATH (?= allows override). Wherever these run —
+# host with the real SDK on PATH, host with garmin-dev container shims first
+# on PATH, or inside the garmin-dev container — the right binary wins.
+CLI      ?= connect-iq-sdk-manager-cli
 KEY      := $(HOME)/.connectiq/developer_key.der
-MONKEYC  := $(SDK_BIN)/monkeyc
-MONKEYDO := $(SDK_BIN)/monkeydo
-SIM      := $(SDK_BIN)/simulator
+MONKEYC  ?= monkeyc
+MONKEYDO ?= monkeydo
+SIM      ?= simulator
 JUNGLE   := moonkey.jungle
 DEV_JUNGLE := moonkey-dev.jungle
 BETA_JUNGLE := moonkey-beta.jungle
@@ -28,7 +30,7 @@ MOON_PNG  := resources/drawables/moon.png
 MOON_CROP := 1600x1600+739+1243
 
 # Connect IQ Store assets. The store icon + hero are real watch-face screenshots
-# (the convention on the CIQ store), cut out of the gallery renders by scripts/cut-face.sh
+# (the convention on the CIQ store), cut out of the gallery renders by cut-face.sh (from the container env)
 # (crop the device's screen rect + circular mask). The on-device/launcher icon stays a
 # designed crescent glyph ($(CRESCENT)) since that is the in-watch app-list icon, not a shot.
 # store icon 500x500; hero 1440x720; on-device icon 128x128 (full + 64-colour MIP variant).
@@ -72,14 +74,14 @@ sim-restart: ## Restart the simulator (needed to switch DEVICE)
 	@setsid env GDK_BACKEND=x11 $(SIM) >/tmp/ciqsim.log 2>&1 < /dev/null & echo "simulator restarted"
 
 run: ## Build DEVICE + load into the sim. Override settings via env vars named after properties.xml ids, e.g. `moonImage=1 make run`, `tz=2 moonImage=2 make run`.
-	@./scripts/simrun.sh $(DEVICE)
+	@simrun.sh $(DEVICE)
 
 shot: ## Build DEVICE, (re)launch sim, wait for the face to render, screenshot -> bin/shot-<device>.png
 	@mkdir -p $(BIN)
-	./scripts/auto-shot.sh $(DEVICE) $(BIN)/shot-$(DEVICE).png
+	auto-shot.sh $(DEVICE) $(BIN)/shot-$(DEVICE).png
 
 install: ## Build + sideload the DEV variant ("Moonkey Dev"; coexists with store/beta). Override settings via env, e.g. `moonImage=1 make install DEVICE=fenix843mm`.
-	@./scripts/simrun.sh --install $(DEVICE)
+	@./scripts/install.sh $(DEVICE)
 
 uninstall: ## Remove sideloaded Moonkey from a connected watch (./scripts/uninstall.sh DEVICE to narrow)
 	./scripts/uninstall.sh
@@ -115,7 +117,7 @@ $(CRESCENT): $(MOON_RAW)
 
 store-icon: docs/cfg-default.png ## Regenerate docs/store-icon.png (500x500 cover: the round face, transparent)
 	@mkdir -p $(BIN)
-	./scripts/cut-face.sh docs/cfg-default.png $(MARQ_FACE) $(MARQ_R) $(BIN)/face-default.png
+	cut-face.sh docs/cfg-default.png $(MARQ_FACE) $(MARQ_R) $(BIN)/face-default.png
 	magick $(BIN)/face-default.png -resize 500x500 -strip $(STORE_ICON)
 	@echo "wrote $(STORE_ICON) ($$(stat -c%s $(STORE_ICON)) bytes)"
 
@@ -129,9 +131,9 @@ on-device-icon: $(CRESCENT) ## Regenerate the 128x128 on-device icons (full-colo
 
 hero: docs/cfg-default.png docs/cfg-fox.png docs/cfg-loaded.png ## Regenerate docs/store-hero.png (1440x720: three faces on sky blue)
 	@mkdir -p $(BIN)
-	./scripts/cut-face.sh docs/cfg-default.png $(MARQ_FACE)  $(MARQ_R)  $(BIN)/face-default.png
-	./scripts/cut-face.sh docs/cfg-fox.png     $(FENIX_FACE) $(FENIX_R) $(BIN)/face-fox.png
-	./scripts/cut-face.sh docs/cfg-loaded.png  $(FENIX_FACE) $(FENIX_R) $(BIN)/face-loaded.png
+	cut-face.sh docs/cfg-default.png $(MARQ_FACE)  $(MARQ_R)  $(BIN)/face-default.png
+	cut-face.sh docs/cfg-fox.png     $(FENIX_FACE) $(FENIX_R) $(BIN)/face-fox.png
+	cut-face.sh docs/cfg-loaded.png  $(FENIX_FACE) $(FENIX_R) $(BIN)/face-loaded.png
 	magick -size 1440x720 radial-gradient:#1b2c48-#0a1322 \
 	  \( $(BIN)/face-fox.png    -resize 400x400 \) -gravity West   -geometry +95+10  -composite \
 	  \( $(BIN)/face-loaded.png -resize 400x400 \) -gravity East   -geometry +95+10  -composite \
@@ -163,17 +165,17 @@ launcher-icons: $(CRESCENT_BOLD) ## Regenerate per-device launcher icons (60/65/
 	done
 
 settings-doc: ## Regenerate agent_docs/settings.md from resources/settings/*.xml
-	@./scripts/gen-settings-doc.py
+	@gen-settings-doc.py
 
 gallery: ## Regenerate the docs/ landing-page screenshots (fenix843mm, transparent) -> docs/cfg-*.png
 	@# Each is a representative settings combo (see docs/index.html). auto-shot honours
 	@# env-var overrides named after properties.xml ids. The default shot passes a no-op
 	@# moonImage=0 so auto-shot clears the sim's stored .SET (otherwise it reuses the
 	@# previous run's settings and the "default" comes out as whatever ran last).
-	moonImage=0 ./scripts/auto-shot.sh -t marq2aviator docs/cfg-default.png
-	nsMarkers=true skipLabels=true compN=102 compS=100 compW=104 compE=103 moonImage=1 compNW=-2 compNE=-2 compSE=-2 tz=-2 accentColor=16755200 secTickColor=0x777777 radialGradient=false smallValuesN=true smallValuesS=true smallValuesE=true smallValuesW=true metalHands=true ./scripts/auto-shot.sh -t fenix843mm docs/cfg-loaded.png
-	moonImage=2 nsMarkers=true accentColor=0x00DDFF metalHands=true smallValuesN=true smallValuesS=true smallValuesE=true smallValuesW=true radialGradient=false secTickColor=-2 ./scripts/auto-shot.sh -t fenix843mm docs/cfg-fox.png
-	moonImage=3 nsMarkers=true accentColor=0xFFFFFF secTickColor=0xFFFFFF radialGradient=false compNE=-2 compSE=-2 compNW=-2 tz=-2 compN=-2 compS=-2 ./scripts/auto-shot.sh -t fenix843mm docs/cfg-minimal.png
+	moonImage=0 auto-shot.sh -t marq2aviator docs/cfg-default.png
+	nsMarkers=true skipLabels=true compN=102 compS=100 compW=104 compE=103 moonImage=1 compNW=-2 compNE=-2 compSE=-2 tz=-2 accentColor=16755200 secTickColor=0x777777 radialGradient=false smallValuesN=true smallValuesS=true smallValuesE=true smallValuesW=true metalHands=true auto-shot.sh -t fenix843mm docs/cfg-loaded.png
+	moonImage=2 nsMarkers=true accentColor=0x00DDFF metalHands=true smallValuesN=true smallValuesS=true smallValuesE=true smallValuesW=true radialGradient=false secTickColor=-2 auto-shot.sh -t fenix843mm docs/cfg-fox.png
+	moonImage=3 nsMarkers=true accentColor=0xFFFFFF secTickColor=0xFFFFFF radialGradient=false compNE=-2 compSE=-2 compNW=-2 tz=-2 compN=-2 compS=-2 auto-shot.sh -t fenix843mm docs/cfg-minimal.png
 	@$(MAKE) --no-print-directory gallery-sm
 
 gallery-sm: ## Re-derive the small docs/cfg-*-sm.png (480px, 256-colour, <150KB) from the full cfg-*.png (no sim)

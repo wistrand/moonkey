@@ -18,8 +18,11 @@ cannot open shared object file: No such file or directory
 
 The simulator is a wxWidgets/wxWebView app (the same reason its App Settings editor is a
 `wxWebView` that POSTs to Garmin's web service). Manjaro ships **webkit2gtk-4.1** only; the 4.0
-ABI was dropped from the repos, so the SDK's binary can't link. Fix is the AUR `webkit2gtk`
-(4.0) package. Symlinking 4.1 will not work: different ABI.
+ABI was dropped from the repos, so the SDK's binary can't link. Symlinking 4.1 will not work:
+different ABI. **The durable fix is the `../garmin-dev` container env** (ubuntu:22.04 image,
+still ships 4.0; sim + screenshots verified in-container — see that repo's docs); the AUR
+`webkit2gtk` (4.0) package is the native-host alternative (large source build, re-breaks on
+ABI churn).
 
 **Two traps around it:**
 - **`make sim` lies.** Its `pgrep -f 'bin/simulato[r]'` matches the process that `setsid` has
@@ -131,7 +134,7 @@ So *two* fast intervals occur **every minute**, not just at the transition; any 
 
 **Diagnosis:** there were **two** tracked settings files — `resources/settings/settings.xml` (canonical, what `scripts/gen-settings-doc.py` and CLAUDE.md reference) and a near-identical **`resources/settings.xml`** at the top level. The jungle's `base.resourcePath = resources` compiles **all** `*.xml` recursively, so both were compiled (the CIQ settings compiler tolerates duplicate `<setting>`s, so it had been silently building with both as long as they stayed in sync). The stray copy was left behind by a manual `make run`-with-overrides session; once the canonical file's strings were renamed, the stale copy's dangling `@Strings.setSmallValues` ref broke the build.
 
-**Fix:** `git rm resources/settings.xml` — settings live **only** in `resources/settings/`. The current `scripts/simrun.sh`/`scripts/auto-shot.sh` only patch `resources/settings/properties.xml`, so they won't recreate it; the duplicate was a one-off. If you ever see settings behaving oddly or a phantom `@Strings`/`@Properties` error, check for a second settings file under `resources/` (`find resources -name '*.xml'`).
+**Fix:** `git rm resources/settings.xml` — settings live **only** in `resources/settings/`. The current `simrun.sh`/`auto-shot.sh` (container env) only patch `resources/settings/properties.xml`, so they won't recreate it; the duplicate was a one-off. If you ever see settings behaving oddly or a phantom `@Strings`/`@Properties` error, check for a second settings file under `resources/` (`find resources -name '*.xml'`).
 
 ## Moon and sun ring referenced different locations in the sim (2026-06-11)
 
