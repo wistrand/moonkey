@@ -27,7 +27,7 @@ ABI churn).
 **Two traps around it:**
 - **`make sim` lies.** Its `pgrep -f 'bin/simulato[r]'` matches the process that `setsid` has
   just spawned and which is about to die on the missing library, so a failed launch reports
-  "already running". Always check `/tmp/ciqsim.log` before believing it.
+  "already running". Always check the sim log before believing it (now `~/.cache/garmin-dev/<container>.sim.log`, host-visible; was `/tmp/ciqsim.log`).
 - **The SDK ships no standalone font files** to measure as a fallback (device fonts live inside
   `<device>.bin`), so there is no way around the simulator for font metrics.
 

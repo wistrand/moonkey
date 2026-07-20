@@ -17,6 +17,7 @@ KEY      := $(HOME)/.connectiq/developer_key.der
 MONKEYC  ?= monkeyc
 MONKEYDO ?= monkeydo
 SIM      ?= simulator
+SIM_LOG  := $(HOME)/.cache/garmin-dev/$(shell hostname).sim.log
 JUNGLE   := moonkey.jungle
 DEV_JUNGLE := moonkey-dev.jungle
 BETA_JUNGLE := moonkey-beta.jungle
@@ -67,11 +68,11 @@ $(BIN)/moonkey-%.prg: $(SRC)
 
 sim: ## Start the simulator if not already running
 	@pgrep -f 'bin/simulato[r]' >/dev/null && echo "simulator already running" || \
-	  { setsid env GDK_BACKEND=x11 $(SIM) >/tmp/ciqsim.log 2>&1 < /dev/null & echo "simulator started"; }
+	  { mkdir -p $(dir $(SIM_LOG)); setsid env GDK_BACKEND=x11 $(SIM) >$(SIM_LOG) 2>&1 < /dev/null & echo "simulator started"; }
 
 sim-restart: ## Restart the simulator (needed to switch DEVICE)
 	-@pkill -f 'bin/simulato[r]' 2>/dev/null; sleep 1
-	@setsid env GDK_BACKEND=x11 $(SIM) >/tmp/ciqsim.log 2>&1 < /dev/null & echo "simulator restarted"
+	@mkdir -p $(dir $(SIM_LOG)); setsid env GDK_BACKEND=x11 $(SIM) >$(SIM_LOG) 2>&1 < /dev/null & echo "simulator restarted"
 
 run: ## Build DEVICE + load into the sim. Override settings via env vars named after properties.xml ids, e.g. `moonImage=1 make run`, `tz=2 moonImage=2 make run`.
 	@simrun.sh $(DEVICE)
