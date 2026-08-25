@@ -16,3 +16,7 @@ fr965.resourcePath = $(fr965.resourcePath);resources-launcher/65
 venu3.resourcePath = $(venu3.resourcePath);resources-launcher/70
 # fēnix 8 Pro (fenix8pro47mm = 47/51mm + MicroLED + quatix 8 Pro; 454x454 AMOLED, 65 px launcher).
 fenix8pro47mm.resourcePath = $(fenix8pro47mm.resourcePath);resources-launcher/65
+# fēnix 9 (AMOLED): 43mm = 416x416 / 60 px icon; 47/51mm = 454x454 and Pro 51mm = 466x466, both 65 px
+# (65 px is the base icon size, so only the 43mm models need an override).
+fenix943mm.resourcePath = $(fenix943mm.resourcePath);resources-launcher/60
+fenix9pro43mm.resourcePath = $(fenix9pro43mm.resourcePath);resources-launcher/60
