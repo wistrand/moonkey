@@ -45,7 +45,7 @@ data fields.
 
 ## Targets
 
-AMOLED, `minApiLevel 4.2.1`: `marq2aviator` (default), `fenix843mm`, `fenix847mm`, `marq2`, `venu3`, `epix2pro47mm`, `epix2`, `fr965`, `fenix8pro47mm` (fēnix 8 Pro / MicroLED).
+AMOLED, `minApiLevel 4.2.1`: `marq2aviator` (default), `fenix843mm`, `fenix847mm`, `marq2`, `marq3` (MARQ Gen 3, all editions; 454×454, CIQ 6.0.3, same definition as `fenix947mm`), `venu3`, `epix2pro47mm`, `epix2`, `fr965`, `fenix8pro47mm` (fēnix 8 Pro / MicroLED).
 
 ## Build & run
 
