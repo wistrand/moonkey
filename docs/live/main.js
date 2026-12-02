@@ -33,8 +33,13 @@ var COLOR_DATA = [[-1, 'Default'], [0xaaaaaa, 'Light gray'], [0xcccccc, 'Silver'
   [0xffffff, 'White'], [0x777777, 'Dark gray'], [0xffaa00, 'Amber'], [0x00ddff, 'Cyan']];
 var COLOR_ARC = [[-1, 'Default'], [-2, 'None'], [0x777777, 'Dark gray'], [0xaaaaaa, 'Light gray'],
   [0xffffff, 'White'], [0xffaa00, 'Amber']];
-var COLOR_TICK = [[-1, 'Default'], [-2, 'None'], [0xffffff, 'White'], [0xaaaaaa, 'Light gray'],
-  [0x777777, 'Dark gray'], [0xffaa00, 'Amber']];
+var TICK_COLS = [[0xffffff, 'White'], [0xcccccc, 'Silver'], [0xaaaaaa, 'Light gray'],
+  [0x777777, 'Dark gray'], [0x444444, 'Darker gray'], [0xffaa00, 'Amber'], [0xff3030, 'Red'],
+  [0xff6600, 'Orange'],
+  [0xffdd00, 'Yellow'], [0x33cc33, 'Green'], [0x00ddff, 'Cyan'], [0x3399ff, 'Blue'],
+  [0xbb66ff, 'Purple'], [0xff55aa, 'Pink']];
+var COLOR_TICK = [[-1, 'Default'], [-2, 'None']].concat(TICK_COLS);
+var COLOR_TICK_MAJOR = [[-1, 'Default (same as 1-sec)'], [-2, 'None']].concat(TICK_COLS);
 var TZS = [[-1, 'Default'], [-2, 'None'], [0, 'UTC'], [1, 'London'], [2, 'Stockholm'],
   [3, 'Tehran'], [4, 'Dubai'], [5, 'India'], [6, 'Tokyo'], [7, 'Sydney'], [8, 'New York'],
   [9, 'Los Angeles'], [10, 'Chicago'], [11, 'Sao Paulo'], [12, 'Moscow'], [13, 'Shanghai'],
@@ -48,7 +53,8 @@ var SETTINGS = [
   ['dataColor', 'Data colour', COLOR_DATA],
   ['moonArcColor', 'Moon ring', COLOR_ARC],
   ['moonImage', 'Moon image', [[0, 'Moon'], [1, 'Cat'], [2, 'Fox'], [3, 'Polar bear'], [4, 'Seal']]],
-  ['secTickColor', 'Second ticks', COLOR_TICK],
+  ['secTickColor', '1-second ticks', COLOR_TICK],
+  ['secMajorColor', '5-second marks', COLOR_TICK_MAJOR],
   ['tz', 'World clock (SW)', TZS],
   ['compN', 'N field', [[-1, 'Default (HR)'], [-2, 'None'], [101, 'Show text'], [102, 'Weather'],
     [1, 'Heart rate'], [2, 'Steps'], [3, 'Calories'], [4, 'Body battery'], [5, 'Stress'],
@@ -74,6 +80,8 @@ var TOGGLES = [
   ['metalHands', 'Metal hands'],
   ['nsMarkers', 'N/S markers'],
   ['radialGradient', 'Radial gradient'],
+  ['secTickClear', 'Ticks outside arcs'],
+  ['secTickAod', 'Ticks in low power'],
   ['skipLabels', 'Skip W/E labels'],
   ['smallValuesN', 'Small value: N'],
   ['smallValuesS', 'Small value: S'],

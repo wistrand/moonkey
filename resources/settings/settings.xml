@@ -65,10 +65,46 @@
             <listEntry value="-1">@Strings.optDefault</listEntry>
             <listEntry value="-2">@Strings.optNone</listEntry>
             <listEntry value="0xFFFFFF">@Strings.colWhite</listEntry>
+            <listEntry value="0xCCCCCC">@Strings.colSilver</listEntry>
             <listEntry value="0xAAAAAA">@Strings.colLtGray</listEntry>
             <listEntry value="0x777777">@Strings.colDkGray</listEntry>
+            <listEntry value="0x444444">@Strings.colDarkerGray</listEntry>
             <listEntry value="0xFFAA00">@Strings.colAmber</listEntry>
+            <listEntry value="0xFF3030">@Strings.colRed</listEntry>
+            <listEntry value="0xFF6600">@Strings.colOrange</listEntry>
+            <listEntry value="0xFFDD00">@Strings.colYellow</listEntry>
+            <listEntry value="0x33CC33">@Strings.colGreen</listEntry>
+            <listEntry value="0x00DDFF">@Strings.colCyan</listEntry>
+            <listEntry value="0x3399FF">@Strings.colBlue</listEntry>
+            <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
+            <listEntry value="0xFF55AA">@Strings.colPink</listEntry>
         </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.secMajorColor" title="@Strings.setSecMajor" prompt="@Strings.prSecMajor">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.optSameTicks</listEntry>
+            <listEntry value="-2">@Strings.optNone</listEntry>
+            <listEntry value="0xFFFFFF">@Strings.colWhite</listEntry>
+            <listEntry value="0xCCCCCC">@Strings.colSilver</listEntry>
+            <listEntry value="0xAAAAAA">@Strings.colLtGray</listEntry>
+            <listEntry value="0x777777">@Strings.colDkGray</listEntry>
+            <listEntry value="0x444444">@Strings.colDarkerGray</listEntry>
+            <listEntry value="0xFFAA00">@Strings.colAmber</listEntry>
+            <listEntry value="0xFF3030">@Strings.colRed</listEntry>
+            <listEntry value="0xFF6600">@Strings.colOrange</listEntry>
+            <listEntry value="0xFFDD00">@Strings.colYellow</listEntry>
+            <listEntry value="0x33CC33">@Strings.colGreen</listEntry>
+            <listEntry value="0x00DDFF">@Strings.colCyan</listEntry>
+            <listEntry value="0x3399FF">@Strings.colBlue</listEntry>
+            <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
+            <listEntry value="0xFF55AA">@Strings.colPink</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.secTickClear" title="@Strings.setSecTickClear" prompt="@Strings.prSecTickClear">
+        <settingConfig type="boolean" />
+    </setting>
+    <setting propertyKey="@Properties.secTickAod" title="@Strings.setSecTickAod" prompt="@Strings.prSecTickAod">
+        <settingConfig type="boolean" />
     </setting>
     <setting propertyKey="@Properties.radialGradient" title="@Strings.setRadialGradient" prompt="@Strings.prRadial">
         <settingConfig type="boolean" />

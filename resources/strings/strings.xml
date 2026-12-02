@@ -46,7 +46,10 @@
     <string id="setMoonImage">Moon Image</string>
     <string id="setText">Custom Text (N field)</string>
     <string id="setSkipLabels">Skip E/W Labels</string>
-    <string id="setSecTicks">Second Ticks</string>
+    <string id="setSecTicks">1-Second Ticks</string>
+    <string id="setSecMajor">5-Second Marks</string>
+    <string id="setSecTickClear">Ticks Outside Arcs</string>
+    <string id="setSecTickAod">Ticks in Low Power</string>
     <string id="setRadialGradient">Radial Gradient</string>
     <string id="setSmallValuesN">Small Font: N (top)</string>
     <string id="setSmallValuesS">Small Font: S (bottom)</string>
@@ -70,7 +73,10 @@
     <string id="prMoonImage">Picture at the dial centre, still phase-shaded and tilted like the moon.</string>
     <string id="prText">Custom text shown when the N field is set to Show Text.</string>
     <string id="prSkipLabels">Hide the small grey label on a W or E complication and centre its value.</string>
-    <string id="prSecTicks">Colour of the minute/second tick marks around the edge. None hides them.</string>
+    <string id="prSecTicks">Colour of the short 1-second tick marks around the edge. None hides them.</string>
+    <string id="prSecMajor">Colour of the U-shaped marks at every fifth second. Default follows the 1-second ticks; None hides them.</string>
+    <string id="prSecTickClear">Put the tick marks at the very edge and shrink the rest of the dial slightly so the gradient arcs sit inside them.</string>
+    <string id="prSecTickAod">Keep the tick marks visible in low-power (always-on) mode.</string>
     <string id="prRadial">Show the soft gradient arcs behind the diagonal data fields.</string>
     <string id="prSmall">Draw this field's value in a smaller font.</string>
     <string id="prMetal">Give the accent-coloured hands a brushed-metal gradient.</string>
@@ -85,6 +91,7 @@
     <string id="prCompE">Right field: Date + time, Persian Solar, Date + Weekday, a complication, or hidden.</string>
     <string id="optDefault">Default</string>
     <string id="optNone">None (off)</string>
+    <string id="optSameTicks">Default (same as 1-sec ticks)</string>
     <string id="optMoon">Moon</string>
     <string id="optCat">Cat</string>
     <string id="optFox">Fox</string>
@@ -109,6 +116,7 @@
     <string id="colLtGray">Light Gray</string>
     <string id="colSilver">Silver</string>
     <string id="colDkGray">Dark Gray</string>
+    <string id="colDarkerGray">Darker Gray</string>
     <string id="cHR">Heart Rate</string>
     <string id="cSteps">Steps</string>
     <string id="cCalories">Calories</string>

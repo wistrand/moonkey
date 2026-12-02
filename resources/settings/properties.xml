@@ -14,6 +14,9 @@
     <property id="text" type="string"></property>
     <property id="skipLabels" type="boolean">false</property>
     <property id="secTickColor" type="number">-2</property>
+    <property id="secMajorColor" type="number">-1</property>
+    <property id="secTickClear" type="boolean">false</property>
+    <property id="secTickAod" type="boolean">false</property>
     <property id="radialGradient" type="boolean">true</property>
     <property id="smallValuesN" type="boolean">false</property>
     <property id="smallValuesS" type="boolean">false</property>

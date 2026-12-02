@@ -112,6 +112,17 @@ class AnalogView extends WatchUi.WatchFace {
     // 5-min marks, baked into the radial cache. Geometry precomputed once.
     private var _secTickColor as Number = 0x777777; // code default for the -1 option; applyProperties overrides
     private var _secTickHidden as Boolean = false;
+    // 5-second U marks (secMajorColor): -1 follows the 1-second ticks (colour and
+    // hidden state), -2 = off, else a colour.
+    private var _secMajorColor as Number = 0x777777;
+    private var _secMajorHidden as Boolean = false;
+    private var _secTickAod as Boolean = false; // secTickAod: keep the tick track in low power (default: dropped)
+    // secTickClear: with ticks shown, the tick track moves to the very edge and all other
+    // content (arcs, labels, fields, hands, moon, fonts) is drawn at CONTENT_SHRINK of the
+    // dial radius, so the gradient arcs sit inside the ticks. _contentScale is 1.0 otherwise.
+    private var _secTickClear as Boolean = false;
+    private var _contentScale as Float = 1.0;
+    private const CONTENT_SHRINK = 0.94;
     private var _secMinor as Lang.Array or Null = null; // 48 short tick lines [x1,y1,x2,y2]
     private var _secMajor as Lang.Array or Null = null; // 12 U marks [cx,cy,w,s,e,e1x,e1y,i1x,i1y,e2x,e2y,i2x,i2y]
     // Radial gradient arcs on/off (radialGradient setting, default on).
@@ -263,14 +274,16 @@ class AnalogView extends WatchUi.WatchFace {
         var height = dc.getHeight();
         var cx = width / 2;
         var cy = height / 2;
-        var radius = (width < height ? width : height) / 2;
+        var fullR = (width < height ? width : height) / 2;
 
         // Clear background.
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
 
+        ensureConfig();       // first: it sets _contentScale, which sizes the fonts
         ensureVectorFont(dc);
-        ensureConfig();
+        // Content radius; only the second-tick track uses the full dial (fullR).
+        var radius = (_contentScale < 1.0) ? (fullR * _contentScale).toNumber() : fullR;
         // Moon first: its bitmap's black corners would otherwise clip the
         // day/night arc, so the arc is drawn on top.
         if (!_isSleeping) {
@@ -279,7 +292,7 @@ class AnalogView extends WatchUi.WatchFace {
         }
         drawDayNightArc(dc, cx, cy, radius);
         drawDataFields(dc, cx, cy, radius);
-        drawRadialFields(dc, cx, cy, radius);
+        drawRadialFields(dc, cx, cy, radius, fullR);
 
         var clock = System.getClockTime();
         var hour = clock.hour % 12;
@@ -590,9 +603,13 @@ class AnalogView extends WatchUi.WatchFace {
     //! non-5-min positions, and 12 longer U marks at the 5-min positions (a semicircle
     //! cap at the outer edge opening inward, plus two legs extending in). All near the edge.
     private function buildSecTicks(cx as Number, cy as Number, radius as Number) as Void {
-        var rEdge = radius * 0.97;   // outer end at the edge, same as the radial gradient
+        // Default: outer end at radius*0.97, same as the radial gradient. With the content
+        // shrunk (secTickClear) the track sits at the very edge with shorter U marks, so
+        // it ends ~0.02*radius outside the (shrunk) gradient arcs.
+        var clear = _contentScale < 1.0;
+        var rEdge = clear ? radius - 1.0 : radius * 0.97;
         var minorLen = radius * 0.03;
-        var majorLen = radius * 0.08;
+        var majorLen = radius * (clear ? 0.06 : 0.08);
         var w = (radius * 0.022).toNumber();        // U cap radius / half-width
         var minor = new [48];
         var major = new [12];
@@ -633,12 +650,18 @@ class AnalogView extends WatchUi.WatchFace {
         }
         var minor = _secMinor as Lang.Array;
         var major = _secMajor as Lang.Array;
-        dc.setColor(_secTickColor, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        for (var i = 0; i < minor.size(); i++) {
-            var m = minor[i] as Lang.Array;
-            dc.drawLine(m[0], m[1], m[2], m[3]);
+        if (!_secTickHidden) {
+            dc.setColor(_secTickColor, Graphics.COLOR_TRANSPARENT);
+            for (var i = 0; i < minor.size(); i++) {
+                var m = minor[i] as Lang.Array;
+                dc.drawLine(m[0], m[1], m[2], m[3]);
+            }
         }
+        if (_secMajorHidden) {
+            return;
+        }
+        dc.setColor(_secMajorColor, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < major.size(); i++) {
             var u = major[i] as Lang.Array;
             dc.drawArc(u[0], u[1], u[2], Graphics.ARC_COUNTER_CLOCKWISE, u[3], u[4]);
@@ -667,7 +690,7 @@ class AnalogView extends WatchUi.WatchFace {
             var w = dc.getWidth();
             var h = dc.getHeight();
             var radius = (w < h ? w : h) / 2;
-            var scale = radius / REF_RADIUS;
+            var scale = radius * _contentScale / REF_RADIUS;
             var xtinyPx = (REF_XTINY * scale).toNumber();
             var tinyPx = (REF_TINY * scale).toNumber();
             _vectorFont = Graphics.getVectorFont({ :face => faces, :size => (xtinyPx * 1.15).toNumber() }); // radial fields
@@ -732,6 +755,10 @@ class AnalogView extends WatchUi.WatchFace {
         _skipLabels = false;
         _secTickHidden = false;
         _secTickColor = 0x777777;
+        _secMajorHidden = false;
+        _secMajorColor = 0x777777;
+        _secTickAod = false;
+        _secTickClear = false;
         _gradientOn = true;
         _smallValuesN = false;
         _smallValuesS = false;
@@ -788,6 +815,24 @@ class AnalogView extends WatchUi.WatchFace {
                         _secTickColor = sv;
                     }
                 }
+                var smc = Application.Properties.getValue("secMajorColor");
+                var smv = (smc != null) ? (smc as Number) : -1;
+                if (smv == -2) {
+                    _secMajorHidden = true;
+                } else if (smv == -1) {        // follow the 1-second ticks
+                    _secMajorHidden = _secTickHidden;
+                    _secMajorColor = _secTickColor;
+                } else {
+                    _secMajorColor = smv;
+                }
+                var sta = Application.Properties.getValue("secTickAod");
+                if (sta != null) {
+                    _secTickAod = sta as Boolean;
+                }
+                var sti = Application.Properties.getValue("secTickClear");
+                if (sti != null) {
+                    _secTickClear = sti as Boolean;
+                }
                 var rg = Application.Properties.getValue("radialGradient");
                 if (rg != null) {
                     _gradientOn = rg as Boolean;
@@ -838,6 +883,17 @@ class AnalogView extends WatchUi.WatchFace {
                 }
             } catch (ex) {
             }
+        }
+        var scl = (_secTickClear && !(_secTickHidden && _secMajorHidden)) ? CONTENT_SHRINK : 1.0;
+        if (scl != _contentScale) {
+            // Everything sized off the content radius is rebuilt at the new scale.
+            _contentScale = scl;
+            _vectorFontTried = false;
+            _gradArcs = null;
+            _secMinor = null;
+            _secMajor = null;
+            _moonBuf = null;
+            _moonBucket = -1;
         }
         if (_moonImage != prevMoonImage) {
             _moon = null;     // reload the selected drawable on next bake
@@ -1043,7 +1099,7 @@ class AnalogView extends WatchUi.WatchFace {
 
     //! Draw the four diagonal data fields (curved radial text), blitting a cached
     //! pool buffer that is only re-rendered when the field text changes.
-    private function drawRadialFields(dc as Graphics.Dc, cx as Number, cy as Number, radius as Numeric) as Void {
+    private function drawRadialFields(dc as Graphics.Dc, cx as Number, cy as Number, radius as Numeric, fullR as Number) as Void {
         if (!(dc has :drawRadialText) || _vectorFont == null) {
             return;
         }
@@ -1055,13 +1111,14 @@ class AnalogView extends WatchUi.WatchFace {
         // Sleep state is part of the key: the gradient arcs are baked in only when
         // awake, so an enter/exit-sleep transition forces a rebuild.
         var key = imText + "|" + sun + "|" + utc + "|" + fl + (_isSleeping ? "|s" : "|w")
-            + (_gradientOn ? "|g1" : "|g0") + "|t" + (_secTickHidden ? "x" : _secTickColor.format("%X"));
+            + (_gradientOn ? "|g1" : "|g0") + "|t" + (_secTickHidden ? "x" : _secTickColor.format("%X"))
+            + "|" + (_secMajorHidden ? "x" : _secMajorColor.format("%X")) + (_secTickClear ? "c" : "") + (_secTickAod ? "a" : "");
 
         var buf = (_radBuf != null) ? _radBuf.get() : null;
         if (buf == null || !key.equals(_radKey)) {
             // Pool buffer was purged, a label changed, or sleep flipped -> re-render
             // (the only place the costly drawRadialText / drawArc run).
-            buf = renderRadialCache(dc, cx, cy, radius, imText, sun, utc, fl);
+            buf = renderRadialCache(dc, cx, cy, radius, fullR, imText, sun, utc, fl);
             _radKey = key;
         }
         if (buf != null) {
@@ -1072,7 +1129,7 @@ class AnalogView extends WatchUi.WatchFace {
     //! (Re)render the four radial labels -- plus the gradient arcs when awake --
     //! into the cached transparent pool buffer and return it. Allocates the
     //! buffer from the graphics pool on first use.
-    private function renderRadialCache(dc as Graphics.Dc, cx as Number, cy as Number, radius as Numeric,
+    private function renderRadialCache(dc as Graphics.Dc, cx as Number, cy as Number, radius as Numeric, fullR as Number,
             imText as String, sun as String, utc as String, fl as String) as Graphics.BufferedBitmap or Null {
         var buf = (_radBuf != null) ? _radBuf.get() : null;
         if (buf == null) {
@@ -1111,9 +1168,10 @@ class AnalogView extends WatchUi.WatchFace {
             }
             drawGradientArcs(bdc);
         }
-        // Second-tick track rides in the same buffer (interactive only, static).
-        if (!_isSleeping && !_secTickHidden) {
-            drawSecTicks(bdc, cx, cy, radius);
+        // Second-tick track rides in the same buffer (static; dropped in low power
+        // unless secTickAod keeps it).
+        if ((!_isSleeping || _secTickAod) && !(_secTickHidden && _secMajorHidden)) {
+            drawSecTicks(bdc, cx, cy, fullR); // full dial radius, not the content radius
         }
         return buf;
     }

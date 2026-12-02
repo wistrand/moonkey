@@ -24,6 +24,7 @@ import {
 } from './mock.js';
 
 var DAYLIGHT_COLOR = 0xffaa00; // default amber accent
+var CONTENT_SHRINK = 0.94;     // content radius fraction when secTickClear puts the ticks outside the arcs
 
 // SW radial timezone tables, indexed by the `tz` app-setting (value == index).
 var TZ_OFFSET = [0.0, 0.0, 1.0, 3.5, 4.0, 5.5, 9.0, 10.0, -5.0, -8.0,
@@ -89,6 +90,11 @@ export class AnalogView {
     this._wStepsHr = false;
     this._secTickColor = 0x777777;
     this._secTickHidden = false;
+    this._secMajorColor = 0x777777;
+    this._secMajorHidden = false;
+    this._secTickAod = false;
+    this._secTickClear = false;
+    this._contentScale = 1.0;
     this._secMinor = null;
     this._secMajor = null;
     this._gradientOn = true;
@@ -130,14 +136,16 @@ export class AnalogView {
     var height = dc.getHeight();
     var cx = Math.trunc(width / 2);
     var cy = Math.trunc(height / 2);
-    var radius = Math.trunc((width < height ? width : height) / 2);
+    var fullR = Math.trunc((width < height ? width : height) / 2);
 
     // Clear background.
     dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
     dc.clear();
 
+    this.ensureConfig(); // first: it sets _contentScale, which sizes the fonts
     this.ensureVectorFont(dc);
-    this.ensureConfig();
+    // Content radius; only the second-tick track uses the full dial (fullR).
+    var radius = (this._contentScale < 1.0) ? Math.trunc(fullR * this._contentScale) : fullR;
     // Moon first: its bitmap's black corners would otherwise clip the day/night arc.
     if (!this._isSleeping) {
       this.drawMoon(dc, cx, cy, Math.trunc(radius * 0.20), this.moonPhase());
@@ -145,7 +153,7 @@ export class AnalogView {
     }
     this.drawDayNightArc(dc, cx, cy, radius);
     this.drawDataFields(dc, cx, cy, radius);
-    this.drawRadialFields(dc, cx, cy, radius);
+    this.drawRadialFields(dc, cx, cy, radius, fullR);
 
     var clock = System.getClockTime();
     var hour = clock.hour % 12;
@@ -283,9 +291,10 @@ export class AnalogView {
 
   // 48 short minor ticks + 12 longer U marks at the 5-min positions, near the edge.
   buildSecTicks(cx, cy, radius) {
-    var rEdge = radius * 0.97;
+    var clear = this._contentScale < 1.0;
+    var rEdge = clear ? radius - 1.0 : radius * 0.97;
     var minorLen = radius * 0.03;
-    var majorLen = radius * 0.08;
+    var majorLen = radius * (clear ? 0.06 : 0.08);
     var w = Math.trunc(radius * 0.022);
     var minor = new Array(48);
     var major = new Array(12);
@@ -325,12 +334,18 @@ export class AnalogView {
     }
     var minor = this._secMinor;
     var major = this._secMajor;
-    dc.setColor(this._secTickColor, Graphics.COLOR_TRANSPARENT);
     dc.setPenWidth(2);
-    for (var i = 0; i < minor.length; i++) {
-      var m = minor[i];
-      dc.drawLine(m[0], m[1], m[2], m[3]);
+    if (!this._secTickHidden) {
+      dc.setColor(this._secTickColor, Graphics.COLOR_TRANSPARENT);
+      for (var i = 0; i < minor.length; i++) {
+        var m = minor[i];
+        dc.drawLine(m[0], m[1], m[2], m[3]);
+      }
     }
+    if (this._secMajorHidden) {
+      return;
+    }
+    dc.setColor(this._secMajorColor, Graphics.COLOR_TRANSPARENT);
     for (var j = 0; j < major.length; j++) {
       var u = major[j];
       dc.drawArc(u[0], u[1], u[2], Graphics.ARC_COUNTER_CLOCKWISE, u[3], u[4]);
@@ -349,7 +364,7 @@ export class AnalogView {
     var w = dc.getWidth();
     var h = dc.getHeight();
     var radius = Math.trunc((w < h ? w : h) / 2);
-    var scale = radius / REF_RADIUS;
+    var scale = radius * this._contentScale / REF_RADIUS;
     var xtinyPx = Math.trunc(REF_XTINY * scale);
     var tinyPx = Math.trunc(REF_TINY * scale);
     this._vectorFont = Graphics.getVectorFont({ face: FACES, size: Math.trunc(xtinyPx * 1.15) });
@@ -400,6 +415,10 @@ export class AnalogView {
     this._skipLabels = false;
     this._secTickHidden = false;
     this._secTickColor = 0x777777;
+    this._secMajorHidden = false;
+    this._secMajorColor = 0x777777;
+    this._secTickAod = false;
+    this._secTickClear = false;
     this._gradientOn = true;
     this._smallValuesN = false;
     this._smallValuesS = false;
@@ -452,6 +471,20 @@ export class AnalogView {
         this._secTickColor = stc;
       }
     }
+    var smc = Application.Properties.getValue('secMajorColor');
+    var smv = (smc !== null && smc !== undefined) ? smc : -1;
+    if (smv === -2) {
+      this._secMajorHidden = true;
+    } else if (smv === -1) { // follow the 1-second ticks
+      this._secMajorHidden = this._secTickHidden;
+      this._secMajorColor = this._secTickColor;
+    } else {
+      this._secMajorColor = smv;
+    }
+    var sta = Application.Properties.getValue('secTickAod');
+    if (sta !== null && sta !== undefined) { this._secTickAod = sta; }
+    var sti = Application.Properties.getValue('secTickClear');
+    if (sti !== null) { this._secTickClear = sti; }
     var rg = Application.Properties.getValue('radialGradient');
     if (rg !== null) {
       this._gradientOn = rg;
@@ -466,6 +499,14 @@ export class AnalogView {
     if (svW !== null) { this._smallValuesW = svW; }
     var mh = Application.Properties.getValue('metalHands');
     if (mh !== null) { this._metalHands = mh; }
+    var scl = (this._secTickClear && !(this._secTickHidden && this._secMajorHidden)) ? CONTENT_SHRINK : 1.0;
+    if (scl !== this._contentScale) {
+      this._contentScale = scl;
+      this._vectorFontTried = false;
+      this._gradArcs = null;
+      this._secMinor = null;
+      this._secMajor = null;
+    }
     var nsm = Application.Properties.getValue('nsMarkers');
     if (nsm !== null) { this._nsMarkers = nsm; }
 
@@ -661,7 +702,7 @@ export class AnalogView {
   // The .mc renders these into a cached pool buffer because drawRadialText costs ~7 ms a
   // label. Retained SVG needs no such cache, so they draw straight through -- in the same
   // z-order the buffer had (labels, then gradient arcs, then second ticks).
-  drawRadialFields(dc, cx, cy, radius) {
+  drawRadialFields(dc, cx, cy, radius, fullR) {
     if (this._vectorFont === null) {
       return;
     }
@@ -689,8 +730,8 @@ export class AnalogView {
       }
       this.drawGradientArcs(dc);
     }
-    if (!this._isSleeping && !this._secTickHidden) {
-      this.drawSecTicks(dc, cx, cy, radius);
+    if ((!this._isSleeping || this._secTickAod) && !(this._secTickHidden && this._secMajorHidden)) {
+      this.drawSecTicks(dc, cx, cy, fullR);
     }
   }
 
