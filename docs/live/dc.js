@@ -164,7 +164,12 @@ export class Dc {
     this._fg = Graphics.COLOR_WHITE;
     this._bg = Graphics.COLOR_BLACK;
     this._pen = 1;
+    this._backdrop = null;
   }
+
+  // Web-only experiment hook (no Toybox counterpart): an image painted right after the
+  // background on every clear(). See bg-pattern.js. null removes it.
+  setBackdrop(href) { this._backdrop = href; }
 
   getWidth() { return this._w; }
   getHeight() { return this._h; }
@@ -185,6 +190,9 @@ export class Dc {
       var r = this._el('rect', { x: 0, y: 0, width: this._w, height: this._h,
         fill: cssColor(this._bg) });
       this._g.appendChild(r);
+    }
+    if (this._backdrop !== null) {
+      this._add('image', { x: 0, y: 0, width: this._w, height: this._h, href: this._backdrop });
     }
   }
 

@@ -9,14 +9,17 @@
          the user changes them. -->
     <property id="accentColor" type="number">-1</property>
     <property id="dataColor" type="number">-1</property>
+    <property id="radialColor" type="number">-1</property>
     <property id="moonArcColor" type="number">-1</property>
     <property id="moonImage" type="number">0</property>
     <property id="text" type="string"></property>
     <property id="skipLabels" type="boolean">false</property>
     <property id="secTickColor" type="number">-2</property>
     <property id="secMajorColor" type="number">-1</property>
-    <property id="secTickClear" type="boolean">false</property>
-    <property id="secTickAod" type="boolean">false</property>
+    <property id="secTickAod" type="boolean">true</property>
+    <property id="bgPattern" type="number">-2</property>
+    <property id="bgColor" type="number">-1</property>
+    <property id="bgBrightness" type="number">-1</property>
     <property id="radialGradient" type="boolean">true</property>
     <property id="smallValuesN" type="boolean">false</property>
     <property id="smallValuesS" type="boolean">false</property>

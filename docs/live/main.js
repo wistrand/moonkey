@@ -4,6 +4,7 @@
 import { Dc, clearFontCaches } from './dc.js';
 import { AnalogView } from './analog-view.js';
 import { state, onRequestUpdate } from './mock.js';
+import { renderPattern, PALETTE } from './bg-pattern.js';
 
 // marq2aviator: 390x390, so REF_RADIUS = 195 is exact and the .mc's hardcoded pixel offsets
 // (cy - 16, cy + 22, ...) land where they were tuned. The viewBox scales that to any size.
@@ -18,7 +19,34 @@ svg.appendChild(frame);
 var dc = new Dc(frame, SIZE, SIZE);
 var view = new AnalogView();
 
+// Background pattern experiment (web only, see bg-pattern.js). Re-rendered only when one
+// of its inputs changes; dropped in AOD like the other decorative layers.
+var pattern = { mode: 'flow', spacing: 5, level: 160, clearance: 5, angle: 20, tint: 2 }; // tint 2 = Diver navy
+var patternKey = null;
+var patternUrl = null;
+
+function updateBackdrop() {
+  if (pattern.mode === 'off' || state.sleeping) {
+    dc.setBackdrop(null);
+    return;
+  }
+  var p = state.properties;
+  var accent = (p.accentColor === -1) ? 0xffaa00 : p.accentColor;
+  var opts = { mode: pattern.mode, spacing: pattern.spacing, level: pattern.level,
+    clearance: pattern.clearance, angle: pattern.angle,
+    color: PALETTE[pattern.tint][1] === null ? accent : PALETTE[pattern.tint][1],
+    scale: view._contentScale };
+  var key = JSON.stringify([opts, p.compN, p.compS, p.compE, p.compW, p.compNE, p.compNW,
+    p.compSE, p.tz]);
+  if (key !== patternKey) {
+    patternKey = key;
+    patternUrl = renderPattern(SIZE, p, opts);
+  }
+  dc.setBackdrop(patternUrl);
+}
+
 function render() {
+  updateBackdrop();
   view.onUpdate(dc);
 }
 
@@ -26,18 +54,28 @@ function render() {
 
 // Option lists mirror resources/settings/settings.xml. Conventions: -1 = Default (use the
 // code default), -2 = None/Off.
-var COLOR_ACCENT = [[-1, 'Default'], [0xffaa00, 'Amber'], [0xffffff, 'White'], [0xff3030, 'Red'],
+var EXTRA_COLS = [[0x3558b8, 'Diver navy'], [0x24408f, 'Midnight blue'], [0x35aab4, 'Teal'],
+  [0x46a060, 'Forest green'], [0xb8465a, 'Burgundy'], [0xc08a3e, 'Bronze'],
+  [0xbb66ff, 'Purple'], [0x7388a0, 'Slate'], [0x8a8a8a, 'Graphite']];
+// The dive-watch and earth tones are offered on every colour setting (Purple only where
+// the list did not already have it).
+function withExtra(list) {
+  return list.concat(EXTRA_COLS.filter(function (c) {
+    return !list.some(function (o) { return o[1] === c[1]; });
+  }));
+}
+var COLOR_ACCENT = withExtra([[-1, 'Default'], [0xffaa00, 'Amber'], [0xffffff, 'White'], [0xff3030, 'Red'],
   [0xff6600, 'Orange'], [0xffdd00, 'Yellow'], [0x33cc33, 'Green'], [0x00ddff, 'Cyan'],
-  [0x3399ff, 'Blue'], [0xbb66ff, 'Purple'], [0xff55aa, 'Pink']];
-var COLOR_DATA = [[-1, 'Default'], [0xaaaaaa, 'Light gray'], [0xcccccc, 'Silver'],
-  [0xffffff, 'White'], [0x777777, 'Dark gray'], [0xffaa00, 'Amber'], [0x00ddff, 'Cyan']];
-var COLOR_ARC = [[-1, 'Default'], [-2, 'None'], [0x777777, 'Dark gray'], [0xaaaaaa, 'Light gray'],
-  [0xffffff, 'White'], [0xffaa00, 'Amber']];
-var TICK_COLS = [[0xffffff, 'White'], [0xcccccc, 'Silver'], [0xaaaaaa, 'Light gray'],
+  [0x3399ff, 'Blue'], [0xbb66ff, 'Purple'], [0xff55aa, 'Pink']]);
+var COLOR_DATA = withExtra([[-1, 'Default'], [0xaaaaaa, 'Light gray'], [0xcccccc, 'Silver'],
+  [0xffffff, 'White'], [0x777777, 'Dark gray'], [0xffaa00, 'Amber'], [0x00ddff, 'Cyan']]);
+var COLOR_ARC = withExtra([[-1, 'Default'], [-2, 'None'], [0x777777, 'Dark gray'], [0xaaaaaa, 'Light gray'],
+  [0xffffff, 'White'], [0xffaa00, 'Amber']]);
+var TICK_COLS = withExtra([[0xffffff, 'White'], [0xcccccc, 'Silver'], [0xaaaaaa, 'Light gray'],
   [0x777777, 'Dark gray'], [0x444444, 'Darker gray'], [0xffaa00, 'Amber'], [0xff3030, 'Red'],
   [0xff6600, 'Orange'],
   [0xffdd00, 'Yellow'], [0x33cc33, 'Green'], [0x00ddff, 'Cyan'], [0x3399ff, 'Blue'],
-  [0xbb66ff, 'Purple'], [0xff55aa, 'Pink']];
+  [0xbb66ff, 'Purple'], [0xff55aa, 'Pink']]);
 var COLOR_TICK = [[-1, 'Default'], [-2, 'None']].concat(TICK_COLS);
 var COLOR_TICK_MAJOR = [[-1, 'Default (same as 1-sec)'], [-2, 'None']].concat(TICK_COLS);
 var TZS = [[-1, 'Default'], [-2, 'None'], [0, 'UTC'], [1, 'London'], [2, 'Stockholm'],
@@ -51,6 +89,7 @@ var TZS = [[-1, 'Default'], [-2, 'None'], [0, 'UTC'], [1, 'London'], [2, 'Stockh
 var SETTINGS = [
   ['accentColor', 'Accent colour', COLOR_ACCENT],
   ['dataColor', 'Data colour', COLOR_DATA],
+  ['radialColor', 'Radial text colour', COLOR_DATA.concat([[0x444444, 'Darker gray']])],
   ['moonArcColor', 'Moon ring', COLOR_ARC],
   ['moonImage', 'Moon image', [[0, 'Moon'], [1, 'Cat'], [2, 'Fox'], [3, 'Polar bear'], [4, 'Seal']]],
   ['secTickColor', '1-second ticks', COLOR_TICK],
@@ -80,7 +119,6 @@ var TOGGLES = [
   ['metalHands', 'Metal hands'],
   ['nsMarkers', 'N/S markers'],
   ['radialGradient', 'Radial gradient'],
-  ['secTickClear', 'Ticks outside arcs'],
   ['secTickAod', 'Ticks in low power'],
   ['skipLabels', 'Skip W/E labels'],
   ['smallValuesN', 'Small value: N'],
@@ -268,6 +306,35 @@ function buildMocks(root) {
   });
 }
 
+function buildPattern(root) {
+  var MODES = ['off', 'contours', 'potential', 'flow', 'waves'];
+  addSelect(root, 'Pattern', [[0, 'Off'], [1, 'Contours (even halos)'], [2, 'Potential (log)'],
+    [3, 'Flow lines'], [4, 'Waves']], MODES.indexOf(pattern.mode), function (i) {
+    pattern.mode = MODES[i];
+    render();
+  });
+  addRange(root, 'Line spacing', 2, 16, pattern.spacing, ' px', function (v) {
+    pattern.spacing = v;
+    render();
+  });
+  addRange(root, 'Brightness', 8, 160, pattern.level, '', function (v) {
+    pattern.level = v;
+    render();
+  });
+  addRange(root, 'Field clearance', 0, 40, pattern.clearance, ' px', function (v) {
+    pattern.clearance = v;
+    render();
+  });
+  addRange(root, 'Flow angle', 0, 179, pattern.angle, '°', function (v) {
+    pattern.angle = v;
+    render();
+  });
+  addSelect(root, 'Colour', PALETTE.map(function (c, i) { return [i, c[0]]; }), pattern.tint, function (i) {
+    pattern.tint = i;
+    render();
+  });
+}
+
 function addSelect(root, label, opts, value, fn) {
   var row = el('label', 'row');
   row.appendChild(el('span', 'lbl', label));
@@ -321,6 +388,7 @@ onRequestUpdate(function () { /* redraw is driven by the tick + the panel */ });
 
 buildSettings(document.getElementById('settings'));
 buildMocks(document.getElementById('mocks'));
+buildPattern(document.getElementById('pattern'));
 
 // The layout is measured off the font, so the first render must wait for the webfont --
 // otherwise the fallback's metrics get measured and cached. fonts.load() rather than

@@ -116,11 +116,20 @@ class AnalogView extends WatchUi.WatchFace {
     // hidden state), -2 = off, else a colour.
     private var _secMajorColor as Number = 0x777777;
     private var _secMajorHidden as Boolean = false;
-    private var _secTickAod as Boolean = false; // secTickAod: keep the tick track in low power (default: dropped)
-    // secTickClear: with ticks shown, the tick track moves to the very edge and all other
+    private var _secTickAod as Boolean = true; // secTickAod: keep the tick track in low power (default on)
+    // Colour of the four diagonal radial texts (radialColor setting; default dark grey).
+    private const RADIAL_COLOR_DEFAULT = 0x555555; // = COLOR_DK_GRAY
+    private var _radialColor as Number = 0x555555;
+    // Background pattern (bgPattern/bgColor/bgBrightness): a pre-rendered greyscale
+    // level-line image per dial size (resources-backdrop/, make backdrop), tinted at draw
+    // time. 0 = none, 1 flow lines, 3 contours (2 was rings, removed). AOD-dropped.
+    private var _bgPattern as Number = 0;
+    private var _bgTint as Number = 0;          // bgColor scaled by the brightness level
+    private var _bgRes as WatchUi.BitmapResource or Null = null;
+    private const BG_COLOR_DEFAULT = 0x3558B8;  // diver navy
+    // With ticks shown, the tick track sits at the very edge and all other
     // content (arcs, labels, fields, hands, moon, fonts) is drawn at CONTENT_SHRINK of the
     // dial radius, so the gradient arcs sit inside the ticks. _contentScale is 1.0 otherwise.
-    private var _secTickClear as Boolean = false;
     private var _contentScale as Float = 1.0;
     private const CONTENT_SHRINK = 0.94;
     private var _secMinor as Lang.Array or Null = null; // 48 short tick lines [x1,y1,x2,y2]
@@ -176,6 +185,14 @@ class AnalogView extends WatchUi.WatchFace {
     private var _lastUpdateMs as Number = -1;    // System.getTimer() at last onUpdate (-1 = none yet)
     private var _fastRunStartMs as Number = -1;  // start of the current run of fast (<30 s) intervals (-1 = none)
     private var _tentativeWake as Boolean = false; // woke on a post-silence frame, not yet confirmed by a lasting stream
+    // System.getDisplayMode() (API 5.0.0, every targeted device) reports the real power
+    // mode, so where it exists it replaces the cadence guess above: a dropped
+    // onExitSleep/onEnterSleep is corrected on the next onUpdate. For MODE_GRACE_MS after
+    // a sleep callback the callback wins, because the mode can lag the callback by a
+    // frame (a stale HIGH_POWER on the frame after onEnterSleep would otherwise leave the
+    // full awake draw on screen until the next once-a-minute update).
+    private const MODE_GRACE_MS = 3000;
+    private var _sleepCbMs as Number = -1;       // System.getTimer() at the last onEnterSleep/onExitSleep (-1 = none)
     // One-shot: defer the next moon bake off a wake/cold frame (the bake is heavy and
     // can overrun the wake power budget, throttling the device back to low power -- the
     // symptom seen just after install). Default true so the first paint defers.
@@ -231,43 +248,59 @@ class AnalogView extends WatchUi.WatchFace {
         // gap (or a negative delta from a timer wrap) breaks the fast run. (Measured in
         // the sim: awake ~2 Hz; low-power burst ~1.5 s of a few updates then a ~58 s gap.)
         var nowMs = System.getTimer();
-        var dms = (_lastUpdateMs >= 0) ? (nowMs - _lastUpdateMs) : -1;
-        if (dms >= 0 && dms < 30000) {
-            if (_fastRunStartMs < 0) {  // run starts at the earlier of the two frames
-                _fastRunStartMs = _lastUpdateMs;
+        if (System has :getDisplayMode) {
+            // Authoritative: ask the system. Outside the post-callback grace window the
+            // display mode overrides the flag in both directions.
+            var sinceCb = (_sleepCbMs >= 0) ? (nowMs - _sleepCbMs) : MODE_GRACE_MS;
+            if (sinceCb < 0 || sinceCb >= MODE_GRACE_MS) {
+                var lowPower = System.getDisplayMode() != System.DISPLAY_MODE_HIGH_POWER;
+                if (lowPower != _isSleeping) {
+                    _isSleeping = lowPower;
+                    if (!lowPower) {
+                        _deferBake = true;  // keep the now-needed moon bake off this recovery frame
+                    }
+                }
             }
+            _lastUpdateMs = nowMs;
         } else {
-            _fastRunStartMs = -1;
-        }
-        _lastUpdateMs = nowMs;
-        if (dms >= SILENCE_MS) {
-            // Fast path: a frame after long silence. The screen was off (non-AOD sleep
-            // emits no onUpdate), so this is a real gesture wake -- recover immediately,
-            // tentatively (revert below if the stream turns out to be an AOD burst).
-            if (_isSleeping) {
-                _isSleeping = false;
-                _deferBake = true;       // keep the now-needed moon bake off this recovery frame
-                _tentativeWake = true;
-                _fastRunStartMs = nowMs;  // time the continued stream toward confirmation
-            } else if (_tentativeWake) {
-                _fastRunStartMs = nowMs;  // a fresh wake mid-tentative: restart the confirm clock
-            }
-        } else if (_tentativeWake) {
+            var dms = (_lastUpdateMs >= 0) ? (nowMs - _lastUpdateMs) : -1;
             if (dms >= 0 && dms < 30000) {
-                if (_fastRunStartMs >= 0 && (nowMs - _fastRunStartMs) >= CONFIRM_MS) {
-                    _tentativeWake = false;  // outlasted an AOD burst -> a real wake, lock it in
+                if (_fastRunStartMs < 0) {  // run starts at the earlier of the two frames
+                    _fastRunStartMs = _lastUpdateMs;
                 }
             } else {
-                _isSleeping = true;          // stream broke before confirming -> it was a burst, not a wake
-                _tentativeWake = false;
                 _fastRunStartMs = -1;
             }
-        } else if (_isSleeping && _fastRunStartMs >= 0 && (nowMs - _fastRunStartMs) >= RECOVER_MS) {
-            // Slow path: a continuous fast stream with no preceding silence -- a dropped
-            // onExitSleep on an always-on (AOD) wake, where the stream outlasts a burst.
-            _isSleeping = false;
-            _deferBake = true;  // keep the now-needed moon bake off this recovery frame
-            _fastRunStartMs = -1;
+            _lastUpdateMs = nowMs;
+            if (dms >= SILENCE_MS) {
+                // Fast path: a frame after long silence. The screen was off (non-AOD sleep
+                // emits no onUpdate), so this is a real gesture wake -- recover immediately,
+                // tentatively (revert below if the stream turns out to be an AOD burst).
+                if (_isSleeping) {
+                    _isSleeping = false;
+                    _deferBake = true;       // keep the now-needed moon bake off this recovery frame
+                    _tentativeWake = true;
+                    _fastRunStartMs = nowMs;  // time the continued stream toward confirmation
+                } else if (_tentativeWake) {
+                    _fastRunStartMs = nowMs;  // a fresh wake mid-tentative: restart the confirm clock
+                }
+            } else if (_tentativeWake) {
+                if (dms >= 0 && dms < 30000) {
+                    if (_fastRunStartMs >= 0 && (nowMs - _fastRunStartMs) >= CONFIRM_MS) {
+                        _tentativeWake = false;  // outlasted an AOD burst -> a real wake, lock it in
+                    }
+                } else {
+                    _isSleeping = true;          // stream broke before confirming -> it was a burst, not a wake
+                    _tentativeWake = false;
+                    _fastRunStartMs = -1;
+                }
+            } else if (_isSleeping && _fastRunStartMs >= 0 && (nowMs - _fastRunStartMs) >= RECOVER_MS) {
+                // Slow path: a continuous fast stream with no preceding silence -- a dropped
+                // onExitSleep on an always-on (AOD) wake, where the stream outlasts a burst.
+                _isSleeping = false;
+                _deferBake = true;  // keep the now-needed moon bake off this recovery frame
+                _fastRunStartMs = -1;
+            }
         }
 
         var width = dc.getWidth();
@@ -284,6 +317,9 @@ class AnalogView extends WatchUi.WatchFace {
         ensureVectorFont(dc);
         // Content radius; only the second-tick track uses the full dial (fullR).
         var radius = (_contentScale < 1.0) ? (fullR * _contentScale).toNumber() : fullR;
+        if (!_isSleeping && _bgPattern > 0) {
+            drawBackdrop(dc);
+        }
         // Moon first: its bitmap's black corners would otherwise clip the
         // day/night arc, so the arc is drawn on top.
         if (!_isSleeping) {
@@ -603,13 +639,12 @@ class AnalogView extends WatchUi.WatchFace {
     //! non-5-min positions, and 12 longer U marks at the 5-min positions (a semicircle
     //! cap at the outer edge opening inward, plus two legs extending in). All near the edge.
     private function buildSecTicks(cx as Number, cy as Number, radius as Number) as Void {
-        // Default: outer end at radius*0.97, same as the radial gradient. With the content
-        // shrunk (secTickClear) the track sits at the very edge with shorter U marks, so
-        // it ends ~0.02*radius outside the (shrunk) gradient arcs.
-        var clear = _contentScale < 1.0;
-        var rEdge = clear ? radius - 1.0 : radius * 0.97;
+        // Ticks are only drawn with the content shrunk (_contentScale < 1), so the track
+        // sits at the very edge with short U marks and ends ~0.02*radius outside the
+        // (shrunk) gradient arcs.
+        var rEdge = radius - 1.0;
         var minorLen = radius * 0.03;
-        var majorLen = radius * (clear ? 0.06 : 0.08);
+        var majorLen = radius * 0.06;
         var w = (radius * 0.022).toNumber();        // U cap radius / half-width
         var minor = new [48];
         var major = new [12];
@@ -641,6 +676,25 @@ class AnalogView extends WatchUi.WatchFace {
         }
         _secMinor = minor;
         _secMajor = major;
+    }
+
+    //! Blit the background pattern, tinted to the configured colour and brightness. The
+    //! image is opaque (white lines on black), so it goes down right after the clear.
+    //! Never resampled: each pattern ships at the exact dial size in two layouts, the
+    //! normal one and a "T" one laid out for the shrunk content when ticks are shown.
+    private function drawBackdrop(dc as Graphics.Dc) as Void {
+        if (!(dc has :drawBitmap2)) {
+            return;
+        }
+        if (_bgRes == null) {
+            var shrunk = _contentScale < 1.0;
+            var rid = shrunk ? Rez.Drawables.BgFlowT : Rez.Drawables.BgFlow;
+            if (_bgPattern == 3) {
+                rid = shrunk ? Rez.Drawables.BgContoursT : Rez.Drawables.BgContours;
+            }
+            _bgRes = WatchUi.loadResource(rid) as WatchUi.BitmapResource;
+        }
+        dc.drawBitmap2(0, 0, _bgRes, { :tintColor => _bgTint });
     }
 
     //! Draw the second-tick track into a dc (baked into the radial cache).
@@ -757,8 +811,11 @@ class AnalogView extends WatchUi.WatchFace {
         _secTickColor = 0x777777;
         _secMajorHidden = false;
         _secMajorColor = 0x777777;
-        _secTickAod = false;
-        _secTickClear = false;
+        _secTickAod = true;
+        _radialColor = RADIAL_COLOR_DEFAULT;
+        _bgPattern = 0;
+        _bgTint = 0;
+        _bgRes = null;  // reloaded on the next awake frame
         _gradientOn = true;
         _smallValuesN = false;
         _smallValuesS = false;
@@ -829,9 +886,9 @@ class AnalogView extends WatchUi.WatchFace {
                 if (sta != null) {
                     _secTickAod = sta as Boolean;
                 }
-                var sti = Application.Properties.getValue("secTickClear");
-                if (sti != null) {
-                    _secTickClear = sti as Boolean;
+                var rc = Application.Properties.getValue("radialColor");
+                if (rc != null && (rc as Number) != -1) {
+                    _radialColor = rc as Number;
                 }
                 var rg = Application.Properties.getValue("radialGradient");
                 if (rg != null) {
@@ -857,6 +914,25 @@ class AnalogView extends WatchUi.WatchFace {
                 if (mh != null) {
                     _metalHands = mh as Boolean;
                 }
+                var bgp = Application.Properties.getValue("bgPattern");
+                if (bgp != null && (bgp as Number) >= 1 && (bgp as Number) <= 3) {
+                    // -1 default and -2 none both leave it off; a stored 2 (rings, removed) shows flow.
+                    _bgPattern = ((bgp as Number) == 3) ? 3 : 1;
+                }
+                var bgc = Application.Properties.getValue("bgColor");
+                var bgCol = (bgc != null && (bgc as Number) >= 0) ? (bgc as Number) : BG_COLOR_DEFAULT;
+                var bgb = Application.Properties.getValue("bgBrightness");
+                var bgLvl = 0.63;                // -1 default = medium (the web port's 160/255)
+                if (bgb != null) {
+                    if ((bgb as Number) == 1) {
+                        bgLvl = 0.35;
+                    } else if ((bgb as Number) == 3) {
+                        bgLvl = 1.0;
+                    } else if ((bgb as Number) == 4) {
+                        bgLvl = 0.8;             // medium high; 4 because 1..3 were already stored
+                    }
+                }
+                _bgTint = scaleColor(bgCol, bgLvl);
                 var nsm = Application.Properties.getValue("nsMarkers");
                 if (nsm != null) {
                     _nsMarkers = nsm as Boolean;
@@ -884,7 +960,7 @@ class AnalogView extends WatchUi.WatchFace {
             } catch (ex) {
             }
         }
-        var scl = (_secTickClear && !(_secTickHidden && _secMajorHidden)) ? CONTENT_SHRINK : 1.0;
+        var scl = (_secTickHidden && _secMajorHidden) ? 1.0 : CONTENT_SHRINK;
         if (scl != _contentScale) {
             // Everything sized off the content radius is rebuilt at the new scale.
             _contentScale = scl;
@@ -1112,7 +1188,7 @@ class AnalogView extends WatchUi.WatchFace {
         // awake, so an enter/exit-sleep transition forces a rebuild.
         var key = imText + "|" + sun + "|" + utc + "|" + fl + (_isSleeping ? "|s" : "|w")
             + (_gradientOn ? "|g1" : "|g0") + "|t" + (_secTickHidden ? "x" : _secTickColor.format("%X"))
-            + "|" + (_secMajorHidden ? "x" : _secMajorColor.format("%X")) + (_secTickClear ? "c" : "") + (_secTickAod ? "a" : "");
+            + "|" + (_secMajorHidden ? "x" : _secMajorColor.format("%X")) + (_secTickAod ? "a" : "") + "|" + _radialColor.format("%X");
 
         var buf = (_radBuf != null) ? _radBuf.get() : null;
         if (buf == null || !key.equals(_radKey)) {
@@ -1153,7 +1229,7 @@ class AnalogView extends WatchUi.WatchFace {
         var rBot = rTop + fontH(dc, Graphics.FONT_XTINY) * 0.75;
         var cw = Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE;
         var ccw = Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE;
-        bdc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        bdc.setColor(_radialColor, Graphics.COLOR_TRANSPARENT);
         bdc.drawRadialText(cx, cy, _vectorFont, imText, Graphics.TEXT_JUSTIFY_CENTER, 45, rTop, cw);  // NE
         bdc.drawRadialText(cx, cy, _vectorFont, sun, Graphics.TEXT_JUSTIFY_CENTER, 135, rTop, cw);    // NW
         bdc.drawRadialText(cx, cy, _vectorFont, utc, Graphics.TEXT_JUSTIFY_CENTER, 225, rBot, ccw);   // SW
@@ -2321,6 +2397,7 @@ class AnalogView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _isSleeping = true;
+        _sleepCbMs = System.getTimer();
         _fastRunStartMs = -1;  // break the awake fast run so the post-sleep burst can't re-wake
         _tentativeWake = false;
         WatchUi.requestUpdate();
@@ -2328,6 +2405,7 @@ class AnalogView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         _isSleeping = false;
+        _sleepCbMs = System.getTimer();
         _deferBake = true;  // keep the first post-wake moon bake off this frame
         _fastRunStartMs = -1;
         _tentativeWake = false;  // a real callback confirms the wake outright

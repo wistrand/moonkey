@@ -20,3 +20,21 @@ fenix8pro47mm.resourcePath = $(fenix8pro47mm.resourcePath);resources-launcher/65
 # (65 px is the base icon size, so only the 43mm models need an override).
 fenix943mm.resourcePath = $(fenix943mm.resourcePath);resources-launcher/60
 fenix9pro43mm.resourcePath = $(fenix9pro43mm.resourcePath);resources-launcher/60
+
+# Background-pattern bitmaps at each dial size (BgFlow/BgContours and their T layouts; regenerate with
+# `make backdrop`). Every targeted device needs a line here or Rez.Drawables.Bg* is missing.
+marq2aviator.resourcePath = $(marq2aviator.resourcePath);resources-backdrop/390
+marq2.resourcePath = $(marq2.resourcePath);resources-backdrop/390
+marq3.resourcePath = $(marq3.resourcePath);resources-backdrop/454
+fenix843mm.resourcePath = $(fenix843mm.resourcePath);resources-backdrop/416
+fenix847mm.resourcePath = $(fenix847mm.resourcePath);resources-backdrop/454
+fenix943mm.resourcePath = $(fenix943mm.resourcePath);resources-backdrop/416
+fenix947mm.resourcePath = $(fenix947mm.resourcePath);resources-backdrop/454
+fenix9pro43mm.resourcePath = $(fenix9pro43mm.resourcePath);resources-backdrop/416
+fenix9pro47mm.resourcePath = $(fenix9pro47mm.resourcePath);resources-backdrop/454
+fenix9pro51mm.resourcePath = $(fenix9pro51mm.resourcePath);resources-backdrop/466
+venu3.resourcePath = $(venu3.resourcePath);resources-backdrop/454
+epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-backdrop/416
+epix2.resourcePath = $(epix2.resourcePath);resources-backdrop/416
+fr965.resourcePath = $(fr965.resourcePath);resources-backdrop/454
+fenix8pro47mm.resourcePath = $(fenix8pro47mm.resourcePath);resources-backdrop/454

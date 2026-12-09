@@ -21,6 +21,14 @@
             <listEntry value="0x3399FF">@Strings.colBlue</listEntry>
             <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
             <listEntry value="0xFF55AA">@Strings.colPink</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
         </settingConfig>
     </setting>
 
@@ -33,6 +41,36 @@
             <listEntry value="0x777777">@Strings.colDkGray</listEntry>
             <listEntry value="0xFFAA00">@Strings.colAmber</listEntry>
             <listEntry value="0x00DDFF">@Strings.colCyan</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.radialColor" title="@Strings.setRadialColor" prompt="@Strings.prRadialColor">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.optDefault</listEntry>
+            <listEntry value="0xAAAAAA">@Strings.colLtGray</listEntry>
+            <listEntry value="0xCCCCCC">@Strings.colSilver</listEntry>
+            <listEntry value="0xFFFFFF">@Strings.colWhite</listEntry>
+            <listEntry value="0x777777">@Strings.colDkGray</listEntry>
+            <listEntry value="0x444444">@Strings.colDarkerGray</listEntry>
+            <listEntry value="0xFFAA00">@Strings.colAmber</listEntry>
+            <listEntry value="0x00DDFF">@Strings.colCyan</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.moonArcColor" title="@Strings.setMoonArc" prompt="@Strings.prMoonArc">
@@ -43,6 +81,15 @@
             <listEntry value="0xAAAAAA">@Strings.colLtGray</listEntry>
             <listEntry value="0xFFFFFF">@Strings.colWhite</listEntry>
             <listEntry value="0xFFAA00">@Strings.colAmber</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.moonImage" title="@Strings.setMoonImage" prompt="@Strings.prMoonImage">
@@ -78,6 +125,14 @@
             <listEntry value="0x3399FF">@Strings.colBlue</listEntry>
             <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
             <listEntry value="0xFF55AA">@Strings.colPink</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.secMajorColor" title="@Strings.setSecMajor" prompt="@Strings.prSecMajor">
@@ -98,13 +153,61 @@
             <listEntry value="0x3399FF">@Strings.colBlue</listEntry>
             <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
             <listEntry value="0xFF55AA">@Strings.colPink</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
         </settingConfig>
-    </setting>
-    <setting propertyKey="@Properties.secTickClear" title="@Strings.setSecTickClear" prompt="@Strings.prSecTickClear">
-        <settingConfig type="boolean" />
     </setting>
     <setting propertyKey="@Properties.secTickAod" title="@Strings.setSecTickAod" prompt="@Strings.prSecTickAod">
         <settingConfig type="boolean" />
+    </setting>
+    <setting propertyKey="@Properties.bgPattern" title="@Strings.setBgPattern" prompt="@Strings.prBgPattern">
+        <settingConfig type="list">
+            <listEntry value="-2">@Strings.optNone</listEntry>
+            <listEntry value="1">@Strings.optBgFlow</listEntry>
+            <listEntry value="3">@Strings.optBgContours</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.bgColor" title="@Strings.setBgColor" prompt="@Strings.prBgColor">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.optDefault</listEntry>
+            <listEntry value="0x3558B8">@Strings.colDiverNavy</listEntry>
+            <listEntry value="0x24408F">@Strings.colMidnight</listEntry>
+            <listEntry value="0x35AAB4">@Strings.colTeal</listEntry>
+            <listEntry value="0x46A060">@Strings.colForest</listEntry>
+            <listEntry value="0xB8465A">@Strings.colBurgundy</listEntry>
+            <listEntry value="0xC08A3E">@Strings.colBronze</listEntry>
+            <listEntry value="0xBB66FF">@Strings.colPurple</listEntry>
+            <listEntry value="0x7388A0">@Strings.colSlate</listEntry>
+            <listEntry value="0x8A8A8A">@Strings.colGraphite</listEntry>
+            <listEntry value="0xFFFFFF">@Strings.colWhite</listEntry>
+            <listEntry value="0xCCCCCC">@Strings.colSilver</listEntry>
+            <listEntry value="0xAAAAAA">@Strings.colLtGray</listEntry>
+            <listEntry value="0x777777">@Strings.colDkGray</listEntry>
+            <listEntry value="0x444444">@Strings.colDarkerGray</listEntry>
+            <listEntry value="0xFFAA00">@Strings.colAmber</listEntry>
+            <listEntry value="0xFF3030">@Strings.colRed</listEntry>
+            <listEntry value="0xFF6600">@Strings.colOrange</listEntry>
+            <listEntry value="0xFFDD00">@Strings.colYellow</listEntry>
+            <listEntry value="0x33CC33">@Strings.colGreen</listEntry>
+            <listEntry value="0x00DDFF">@Strings.colCyan</listEntry>
+            <listEntry value="0x3399FF">@Strings.colBlue</listEntry>
+            <listEntry value="0xFF55AA">@Strings.colPink</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.bgBrightness" title="@Strings.setBgBrightness" prompt="@Strings.prBgBrightness">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.optDefault</listEntry>
+            <listEntry value="1">@Strings.optLow</listEntry>
+            <listEntry value="2">@Strings.optMedium</listEntry>
+            <listEntry value="4">@Strings.optMediumHigh</listEntry>
+            <listEntry value="3">@Strings.optHigh</listEntry>
+        </settingConfig>
     </setting>
     <setting propertyKey="@Properties.radialGradient" title="@Strings.setRadialGradient" prompt="@Strings.prRadial">
         <settingConfig type="boolean" />

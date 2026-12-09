@@ -128,6 +128,8 @@ So *two* fast intervals occur **every minute**, not just at the transition; any 
 
 **Related (same fix set):** the **moon bake** was deferred off the first frame after a wake / cold start (`_deferBake`) — a cold bake (install: `_moonBuf == null`) on the wake frame can overrun the device's per-`onUpdate` budget and throttle back to low power, which *looks* like the stuck-sleep bug. See [architecture.md](architecture.md#always-on-aod) and [perf-analysis.md](perf-analysis.md#wake-frame-cost-not-steady-state).
 
+**Correction (2026-12-08):** the "no API to query power mode" diagnosis above was wrong. `System.getDisplayMode()` (API 5.0.0, `DISPLAY_MODE_HIGH_POWER` / `LOW_POWER` / `OFF`) reports it, and every targeted device is on API 5.2 or later. The June research checked `WatchFace` and `DeviceSettings` and never listed the `System` module functions. The cadence inference could not fix the MARQ 3: with always-on enabled its stuck state (bright display, low-power draw) persisted until a menu round trip. `onUpdate` now sets `_isSleeping` from the display mode, with a 3 s grace after a sleep callback, and the cadence code is only a fallback. First on-device report on the MARQ 3 (sideloaded dev build): the face recovers. When a platform limit is claimed, grep the SDK's `doc/method_list.html` for the concept before accepting it.
+
 ## A stray top-level `resources/settings.xml` gets double-compiled and breaks the build (2026-06-10)
 
 **Symptom:** after renaming a setting's `@Strings` id (splitting `smallValues` into `smallValuesN/S/E/W`), the build failed: `resources/settings.xml:75 … title resource ID '@Strings.setSmallValues' couldn't be found` — pointing at a file I never edited (the canonical one is `resources/settings/settings.xml`).

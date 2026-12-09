@@ -24,7 +24,7 @@ import {
 } from './mock.js';
 
 var DAYLIGHT_COLOR = 0xffaa00; // default amber accent
-var CONTENT_SHRINK = 0.94;     // content radius fraction when secTickClear puts the ticks outside the arcs
+var CONTENT_SHRINK = 0.94;     // content radius fraction when ticks are shown (ticks sit outside the arcs)
 
 // SW radial timezone tables, indexed by the `tz` app-setting (value == index).
 var TZ_OFFSET = [0.0, 0.0, 1.0, 3.5, 4.0, 5.5, 9.0, 10.0, -5.0, -8.0,
@@ -92,8 +92,8 @@ export class AnalogView {
     this._secTickHidden = false;
     this._secMajorColor = 0x777777;
     this._secMajorHidden = false;
-    this._secTickAod = false;
-    this._secTickClear = false;
+    this._secTickAod = true;
+    this._radialColor = 0x555555;
     this._contentScale = 1.0;
     this._secMinor = null;
     this._secMajor = null;
@@ -291,10 +291,9 @@ export class AnalogView {
 
   // 48 short minor ticks + 12 longer U marks at the 5-min positions, near the edge.
   buildSecTicks(cx, cy, radius) {
-    var clear = this._contentScale < 1.0;
-    var rEdge = clear ? radius - 1.0 : radius * 0.97;
+    var rEdge = radius - 1.0; // ticks are only drawn with the content shrunk
     var minorLen = radius * 0.03;
-    var majorLen = radius * (clear ? 0.06 : 0.08);
+    var majorLen = radius * 0.06;
     var w = Math.trunc(radius * 0.022);
     var minor = new Array(48);
     var major = new Array(12);
@@ -417,8 +416,8 @@ export class AnalogView {
     this._secTickColor = 0x777777;
     this._secMajorHidden = false;
     this._secMajorColor = 0x777777;
-    this._secTickAod = false;
-    this._secTickClear = false;
+    this._secTickAod = true;
+    this._radialColor = 0x555555;
     this._gradientOn = true;
     this._smallValuesN = false;
     this._smallValuesS = false;
@@ -483,8 +482,8 @@ export class AnalogView {
     }
     var sta = Application.Properties.getValue('secTickAod');
     if (sta !== null && sta !== undefined) { this._secTickAod = sta; }
-    var sti = Application.Properties.getValue('secTickClear');
-    if (sti !== null) { this._secTickClear = sti; }
+    var rcol = Application.Properties.getValue('radialColor');
+    if (rcol !== null && rcol !== undefined && rcol !== -1) { this._radialColor = rcol; }
     var rg = Application.Properties.getValue('radialGradient');
     if (rg !== null) {
       this._gradientOn = rg;
@@ -499,7 +498,7 @@ export class AnalogView {
     if (svW !== null) { this._smallValuesW = svW; }
     var mh = Application.Properties.getValue('metalHands');
     if (mh !== null) { this._metalHands = mh; }
-    var scl = (this._secTickClear && !(this._secTickHidden && this._secMajorHidden)) ? CONTENT_SHRINK : 1.0;
+    var scl = (this._secTickHidden && this._secMajorHidden) ? 1.0 : CONTENT_SHRINK;
     if (scl !== this._contentScale) {
       this._contentScale = scl;
       this._vectorFontTried = false;
@@ -718,7 +717,7 @@ export class AnalogView {
     var rBot = rTop + this.fontH(dc, Graphics.FONT_XTINY) * 0.75;
     var cw = Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE;
     var ccw = Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE;
-    dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+    dc.setColor(this._radialColor, Graphics.COLOR_TRANSPARENT);
     dc.drawRadialText(cx, cy, this._vectorFont, imText, Graphics.TEXT_JUSTIFY_CENTER, 45, rTop, cw);
     dc.drawRadialText(cx, cy, this._vectorFont, sun, Graphics.TEXT_JUSTIFY_CENTER, 135, rTop, cw);
     dc.drawRadialText(cx, cy, this._vectorFont, utc, Graphics.TEXT_JUSTIFY_CENTER, 225, rBot, ccw);

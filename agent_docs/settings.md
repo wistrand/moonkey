@@ -1,4 +1,4 @@
-# Moonkey — settings reference
+# moonkey-beta — settings reference
 
 _Generated from `resources/settings/` by `gen-settings-doc.py` (`make settings-doc`) — do not edit by hand._
 
@@ -22,6 +22,14 @@ Default: **Default**
 | Blue | `0x3399FF` |
 | Purple | `0xBB66FF` |
 | Pink | `0xFF55AA` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
 
 ## Data Color
 `dataColor` — Colour of the data readouts, weather glyph, wind barb, and precip bar.
@@ -37,6 +45,40 @@ Default: **Default**
 | Dark Gray | `0x777777` |
 | Amber | `0xFFAA00` |
 | Cyan | `0x00DDFF` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Purple | `0xBB66FF` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
+
+## Radial Text Color
+`radialColor` — Colour of the four curved texts in the corners. Default is dark grey.
+
+Default: **Default**
+
+| Option | Value |
+|---|---|
+| Default | `-1` |
+| Light Gray | `0xAAAAAA` |
+| Silver | `0xCCCCCC` |
+| White | `0xFFFFFF` |
+| Dark Gray | `0x777777` |
+| Darker Gray | `0x444444` |
+| Amber | `0xFFAA00` |
+| Cyan | `0x00DDFF` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Purple | `0xBB66FF` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
 
 ## Moon Arc Color
 `moonArcColor` — Colour of the arc tracing the moon's time above the horizon. None hides it.
@@ -51,6 +93,15 @@ Default: **Default**
 | Light Gray | `0xAAAAAA` |
 | White | `0xFFFFFF` |
 | Amber | `0xFFAA00` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Purple | `0xBB66FF` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
 
 ## Moon Image
 `moonImage` — Picture at the dial centre, still phase-shaded and tilted like the moon.
@@ -75,8 +126,8 @@ Free text — default `(empty)`.
 
 Toggle — default **Off**.
 
-## Second Ticks
-`secTickColor` — Colour of the minute/second tick marks around the edge. None hides them.
+## 1-Second Ticks
+`secTickColor` — Colour of the short 1-second tick marks around the edge. None hides them.
 
 Default: **None (off)**
 
@@ -85,9 +136,119 @@ Default: **None (off)**
 | Default | `-1` |
 | None (off) | `-2` |
 | White | `0xFFFFFF` |
+| Silver | `0xCCCCCC` |
 | Light Gray | `0xAAAAAA` |
 | Dark Gray | `0x777777` |
+| Darker Gray | `0x444444` |
 | Amber | `0xFFAA00` |
+| Red | `0xFF3030` |
+| Orange | `0xFF6600` |
+| Yellow | `0xFFDD00` |
+| Green | `0x33CC33` |
+| Cyan | `0x00DDFF` |
+| Blue | `0x3399FF` |
+| Purple | `0xBB66FF` |
+| Pink | `0xFF55AA` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
+
+## 5-Second Marks
+`secMajorColor` — Colour of the U-shaped marks at every fifth second. Default follows the 1-second ticks; None hides them.
+
+Default: **Default (same as 1-sec ticks)**
+
+| Option | Value |
+|---|---|
+| Default (same as 1-sec ticks) | `-1` |
+| None (off) | `-2` |
+| White | `0xFFFFFF` |
+| Silver | `0xCCCCCC` |
+| Light Gray | `0xAAAAAA` |
+| Dark Gray | `0x777777` |
+| Darker Gray | `0x444444` |
+| Amber | `0xFFAA00` |
+| Red | `0xFF3030` |
+| Orange | `0xFF6600` |
+| Yellow | `0xFFDD00` |
+| Green | `0x33CC33` |
+| Cyan | `0x00DDFF` |
+| Blue | `0x3399FF` |
+| Purple | `0xBB66FF` |
+| Pink | `0xFF55AA` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
+
+## Ticks in Low Power
+`secTickAod` — Keep the tick marks visible in low-power (always-on) mode.
+
+Toggle — default **On**.
+
+## Background Pattern
+`bgPattern` — Fine lines behind the dial that bend around the data fields. Hidden in low-power mode.
+
+Default: **None (off)**
+
+| Option | Value |
+|---|---|
+| None (off) | `-2` |
+| Flow Lines | `1` |
+| Contours | `3` |
+
+## Pattern Color
+`bgColor` — Colour of the background pattern lines. Default is diver navy.
+
+Default: **Default**
+
+| Option | Value |
+|---|---|
+| Default | `-1` |
+| Diver Navy | `0x3558B8` |
+| Midnight Blue | `0x24408F` |
+| Teal | `0x35AAB4` |
+| Forest Green | `0x46A060` |
+| Burgundy | `0xB8465A` |
+| Bronze | `0xC08A3E` |
+| Purple | `0xBB66FF` |
+| Slate | `0x7388A0` |
+| Graphite | `0x8A8A8A` |
+| White | `0xFFFFFF` |
+| Silver | `0xCCCCCC` |
+| Light Gray | `0xAAAAAA` |
+| Dark Gray | `0x777777` |
+| Darker Gray | `0x444444` |
+| Amber | `0xFFAA00` |
+| Red | `0xFF3030` |
+| Orange | `0xFF6600` |
+| Yellow | `0xFFDD00` |
+| Green | `0x33CC33` |
+| Cyan | `0x00DDFF` |
+| Blue | `0x3399FF` |
+| Pink | `0xFF55AA` |
+
+## Pattern Brightness
+`bgBrightness` — How bright the background pattern lines are. Default is medium.
+
+Default: **Default**
+
+| Option | Value |
+|---|---|
+| Default | `-1` |
+| Low | `1` |
+| Medium | `2` |
+| Medium High | `4` |
+| High | `3` |
 
 ## Radial Gradient
 `radialGradient` — Show the soft gradient arcs behind the diagonal data fields.
